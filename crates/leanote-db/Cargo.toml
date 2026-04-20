@@ -1,0 +1,15 @@
+[package]
+name = "leanote-db"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+leanote-core = { path = "../leanote-core" }
+mongodb = "3"
+bson = { workspace = true }
+chrono = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+serde = { workspace = true }
+async-trait = "0.1"

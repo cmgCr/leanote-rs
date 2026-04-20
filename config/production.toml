@@ -1,0 +1,7 @@
+[server]
+port = 8080
+
+[auth]
+# MUST be set via environment variable JWT_SECRET in production
+access_token_ttl_secs = 900
+refresh_token_ttl_secs = 604800
