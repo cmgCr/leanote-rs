@@ -41,6 +41,13 @@ pub struct ListNotesReq {
     pub limit: Option<u32>,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct CopySharedNoteReq {
+    pub note_id: String,
+    pub notebook_id: String,
+    pub from_user_id: String,
+}
+
 #[derive(Debug, Serialize)]
 pub struct ContentHistoryEntryRes {
     pub updated_user_id: String,

@@ -56,6 +56,7 @@ pub fn create_router(state: AppState, config: &AppConfig) -> Router {
         .route("/share/notebooks/{notebook_id}/users", get(handler::blog::list_notebook_share_users))
         .route("/share/notebooks/{share_id}/perm", put(handler::blog::update_notebook_share_perm))
         .route("/share/notebooks/{share_id}", delete(handler::blog::delete_notebook_share))
+        .route("/share/notes/copy", post(handler::blog::copy_shared_note))
         .route("/sync", get(handler::sync::sync))
         .route("/sync/usn", get(handler::sync::get_usn))
         .layer(axum::middleware::from_fn_with_state(

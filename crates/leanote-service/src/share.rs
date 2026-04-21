@@ -1,6 +1,9 @@
 use bson::oid::ObjectId;
 use chrono::Utc;
+use leanote_core::dto::note::NoteRes;
 use leanote_core::dto::share::{SharedNoteRes, SharedNotebookRes, ShareInfoRes, ShareNoteReq, ShareNotebookReq};
+use leanote_core::model::note::Note;
+use leanote_core::model::note_content::NoteContent;
 use leanote_core::model::share::{ShareNote, ShareNotebook};
 use leanote_core::AppError;
 use leanote_db::repo::{NoteContentRepo, NoteRepo, NotebookRepo, ShareNoteRepo, ShareNotebookRepo, UserRepo};
@@ -259,5 +262,89 @@ impl<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, SN: ShareNoteRepo, SNB:
     pub async fn delete_notebook_share(&self, share_id: &str) -> Result<(), AppError> {
         let sid = ObjectId::parse_str(share_id).map_err(|_| AppError::BadRequest("Invalid share id".into()))?;
         self.share_notebook_repo.delete(&sid).await
+    }
+
+    pub async fn copy_shared_note(&self, user_id: &str, note_id: &str, notebook_id: &str, from_user_id: &str) -> Result<NoteRes, AppError> {
+        let uid = ObjectId::parse_str(user_id).map_err(|_| AppError::BadRequest("Invalid user id".into()))?;
+        let nid = ObjectId::parse_str(note_id).map_err(|_| AppError::BadRequest("Invalid note id".into()))?;
+        let target_nb = ObjectId::parse_str(notebook_id).map_err(|_| AppError::BadRequest("Invalid notebook id".into()))?;
+        let from_uid = ObjectId::parse_str(from_user_id).map_err(|_| AppError::BadRequest("Invalid from user id".into()))?;
+
+        let notebook = self.notebook_repo.find_by_id(&target_nb).await?
+            .ok_or(AppError::NotFound("Target notebook not found".into()))?;
+        if notebook.user_id != uid {
+            return Err(AppError::Forbidden("Not your notebook".into()));
+        }
+
+        let note = self.note_repo.find_by_id(&nid).await?
+            .ok_or(AppError::NotFound("Note not found".into()))?;
+
+        if note.user_id != uid {
+            self.share_note_repo.find_by_note_and_to_user(&nid, &uid).await?
+                .ok_or(AppError::Forbidden("You don't have access to this note".into()))?;
+        }
+
+        let content = self.note_content_repo
+            .find_by_note_id(&nid)
+            .await
+            .ok()
+            .flatten()
+            .map(|c| c.content)
+            .unwrap_or_default();
+
+        let usn = self.user_repo.inc_usn(&uid).await?;
+        let now = Utc::now();
+
+        let new_note = Note {
+            id: None,
+            user_id: uid,
+            notebook_id: target_nb,
+            title: note.title,
+            is_blog: false,
+            is_top: false,
+            is_deleted: false,
+            url_title: None,
+            desc: None,
+            tags: note.tags,
+            read_num: 0,
+            like_num: 0,
+            comment_num: 0,
+            public_time: Some(now),
+            created_at: now,
+            updated_at: now,
+            usn,
+        };
+
+        let saved_note = self.note_repo.insert(new_note).await?;
+        let note_id = saved_note.id.unwrap();
+
+        let nc = NoteContent {
+            id: None,
+            note_id,
+            content,
+            created_at: now,
+            updated_at: now,
+        };
+        self.note_content_repo.insert(nc).await?;
+
+        let response_content = self.note_content_repo
+            .find_by_note_id(&note_id)
+            .await
+            .ok()
+            .flatten()
+            .map(|c| c.content);
+
+        Ok(NoteRes {
+            id: note_id.to_hex(),
+            notebook_id: saved_note.notebook_id.to_hex(),
+            title: saved_note.title,
+            is_blog: saved_note.is_blog,
+            is_top: saved_note.is_top,
+            usn: saved_note.usn,
+            tags: saved_note.tags,
+            content: response_content,
+            created_at: saved_note.created_at.to_rfc3339(),
+            updated_at: saved_note.updated_at.to_rfc3339(),
+        })
     }
 }

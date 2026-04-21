@@ -1,5 +1,6 @@
 use axum::{extract::{Path, Query, State}, Json};
 use leanote_core::dto::blog::{BlogPostRes, CommentRes, CreateCommentReq, LikeRes, ListBlogReq};
+use leanote_core::dto::note::CopySharedNoteReq;
 use leanote_core::dto::share::{SharedNoteRes, ShareNoteReq, ShareInfoRes, ShareNotebookReq, UpdateSharePermReq, SharedNotebookRes};
 use leanote_core::error::ErrorResponse;
 
@@ -149,4 +150,13 @@ pub async fn delete_notebook_share(
 pub struct ListCommentsQuery {
     pub page: Option<u32>,
     pub limit: Option<u32>,
+}
+
+pub async fn copy_shared_note(
+    user: AuthUser,
+    State(state): State<AppState>,
+    Json(req): Json<CopySharedNoteReq>,
+) -> Result<Json<leanote_core::dto::note::NoteRes>, ApiError> {
+    let res = state.share.copy_shared_note(&user.user_id, &req.note_id, &req.notebook_id, &req.from_user_id).await?;
+    Ok(Json(res))
 }
