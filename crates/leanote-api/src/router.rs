@@ -65,10 +65,20 @@ pub fn create_router(state: AppState, config: &AppConfig) -> Router {
             crate::middleware::auth::auth_middleware,
         ));
 
+    let admin_routes = Router::new()
+        .route("/admin/users", get(handler::admin::list_users))
+        .route("/admin/users/{id}", get(handler::admin::get_user).put(handler::admin::update_user).delete(handler::admin::delete_user))
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::middleware::auth::auth_middleware,
+        ))
+        .layer(axum::middleware::from_fn(crate::middleware::admin::admin_middleware));
+
     let api_v1 = Router::new()
         .merge(public_routes)
         .merge(public_blog_routes)
-        .merge(protected_routes);
+        .merge(protected_routes)
+        .merge(admin_routes);
 
     Router::new()
         .nest("/api/v1", api_v1)

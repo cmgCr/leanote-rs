@@ -93,4 +93,50 @@ impl UserRepo for MongoUserRepo {
             .map_err(|e| AppError::Internal(e.to_string()))?;
         Ok(())
     }
+
+    async fn list(&self, skip: u32, limit: u32) -> Result<Vec<User>, AppError> {
+        let mut cursor = self.col
+            .find(doc! {})
+            .skip(skip as u64)
+            .limit(limit as i64)
+            .sort(doc! { "created_at": -1 })
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+
+        let mut result = Vec::new();
+        while cursor.advance().await.map_err(|e| AppError::Internal(e.to_string()))? {
+            let user = cursor.deserialize_current().map_err(|e| AppError::Internal(e.to_string()))?;
+            result.push(user);
+        }
+        Ok(result)
+    }
+
+    async fn count(&self) -> Result<u64, AppError> {
+        self.col
+            .count_documents(doc! {})
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))
+    }
+
+    async fn update_status(&self, user_id: &ObjectId, status: &str) -> Result<(), AppError> {
+        self.col
+            .update_one(
+                doc! { "_id": user_id },
+                doc! { "$set": { "status": status } },
+            )
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+        Ok(())
+    }
+
+    async fn update_role(&self, user_id: &ObjectId, role: &str) -> Result<(), AppError> {
+        self.col
+            .update_one(
+                doc! { "_id": user_id },
+                doc! { "$set": { "role": role } },
+            )
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+        Ok(())
+    }
 }

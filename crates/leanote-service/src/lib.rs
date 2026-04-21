@@ -9,6 +9,7 @@ pub mod blog;
 pub mod share;
 pub mod sync;
 pub mod blog_settings;
+pub mod admin;
 
 pub use auth::AuthService;
 pub use user::UserService;
@@ -21,3 +22,4 @@ pub use blog::BlogService;
 pub use share::ShareService;
 pub use sync::SyncService;
 pub use blog_settings::BlogSettingsService;
+pub use admin::AdminService;
