@@ -118,9 +118,9 @@ leanote-rs/
 - [x] 笔记本/笔记更新时的冲突检测 (usn 版本号)
 - [x] 复合索引 (user_id + usn)
 
-### P5 — 管理与运维 (待开发)
+### P5 — 管理与运维 (进行中)
 
-- [ ] 管理后台 API (用户管理、内容审核)
+- [x] 管理后台 API (用户列表/详情/封禁/激活/角色管理)
 - [ ] 数据迁移脚本 (从旧 leanote MongoDB 导入)
 - [ ] 监控指标 (Prometheus metrics)
 - [ ] Docker 镜像 & docker-compose
@@ -371,8 +371,32 @@ curl -X POST http://localhost:9000/api/v1/share/notes/copy \
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/sync?after_usn=0&limit=100` | 增量同步 (获取 after_usn 之后变更的数据) |
-| GET | `/sync/usn` | 获取当前用户的 USN |
+| GET | `/sync?after_usn=0&limit=100` | 增量同步 |
+| GET | `/sync/usn` | 获取当前 USN |
+
+---
+
+### 管理后台
+
+管理后台需 admin 角色才能访问（注册后需手动在 MongoDB 中将用户 `role` 改为 `"admin"`）。
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/admin/users?page=&limit=` | 列出用户 (分页) |
+| GET | `/admin/users/{id}` | 获取用户详情 |
+| PUT | `/admin/users/{id}` | 更新用户 (role/status) |
+| DELETE | `/admin/users/{id}` | 删除用户 |
+
+更新用户示例（封禁用户）：
+
+```bash
+curl -X PUT http://localhost:9000/api/v1/admin/users/{id} \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"status":"banned"}'
+```
+
+`status` 可选值：`active`, `banned`；`role` 可选值：`normal`, `admin`
 
 同步响应包含 `usn`(当前最新USN)、`notebooks`、`notes`、`tags` 各数组，每个条目含 `is_deleted` 标记。
 
