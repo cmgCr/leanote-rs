@@ -24,7 +24,9 @@ pub fn create_router(state: AppState, config: &AppConfig) -> Router {
     let public_routes = Router::new()
         .route("/auth/register", post(handler::auth::register))
         .route("/auth/login", post(handler::auth::login))
-        .route("/auth/refresh", post(handler::auth::refresh));
+        .route("/auth/refresh", post(handler::auth::refresh))
+        .route("/health", get(handler::health::health))
+        .route("/metrics", get(handler::health::metrics));
 
     let public_blog_routes = Router::new()
         .route("/blog/{user_id}", get(handler::blog::list_blog_posts))

@@ -8,3 +8,4 @@ pub mod blog;
 pub mod blog_settings;
 pub mod sync;
 pub mod admin;
+pub mod health;
