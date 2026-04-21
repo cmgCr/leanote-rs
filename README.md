@@ -122,7 +122,7 @@ leanote-rs/
 
 - [x] 管理后台 API (用户列表/详情/封禁/激活/角色管理)
 - [x] 数据迁移脚本 (从旧 leanote MongoDB 导入)
-- [ ] 监控指标 (Prometheus metrics)
+- [x] 健康检查 & Prometheus 指标端点
 - [ ] Docker 镜像 & docker-compose
 
 ### P6 — 前端 (待开发)
