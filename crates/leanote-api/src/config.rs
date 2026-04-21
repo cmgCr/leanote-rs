@@ -1,6 +1,7 @@
 #[derive(Debug, Clone)]
 pub struct AppConfig {
     pub server: ServerConfig,
+    #[allow(dead_code)]
     pub database: DatabaseConfig,
     pub auth: AuthConfig,
     pub upload: UploadConfig,
@@ -8,6 +9,7 @@ pub struct AppConfig {
 
 #[derive(Debug, Clone)]
 pub struct ServerConfig {
+    #[allow(dead_code)]
     pub host: String,
     pub port: u16,
     pub cors_origins: Vec<String>,
@@ -15,8 +17,11 @@ pub struct ServerConfig {
 
 #[derive(Debug, Clone)]
 pub struct DatabaseConfig {
+    #[allow(dead_code)]
     pub url: String,
+    #[allow(dead_code)]
     pub db_name: String,
+    #[allow(dead_code)]
     pub pool_size: u32,
 }
 

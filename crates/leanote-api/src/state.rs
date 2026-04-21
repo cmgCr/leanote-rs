@@ -22,7 +22,7 @@ pub struct AppState {
     pub attach: Arc<AttachService<MongoAttachRepo, MongoNoteRepo>>,
     pub blog: Arc<BlogService<MongoNoteRepo, MongoNoteContentRepo, MongoBlogCommentRepo, MongoBlogLikeRepo, MongoUserRepo>>,
     pub share: Arc<ShareService<MongoNoteRepo, MongoNotebookRepo, MongoNoteContentRepo, MongoShareNoteRepo, MongoShareNotebookRepo, MongoUserRepo>>,
-    pub sync: Arc<SyncService<MongoUserRepo, MongoNotebookRepo, MongoNoteRepo, MongoNoteContentRepo, MongoTagRepo>>,
+    pub sync: Arc<SyncService<MongoUserRepo, MongoNotebookRepo, MongoNoteRepo, MongoTagRepo>>,
     pub blog_settings: Arc<BlogSettingsService<MongoUserBlogRepo>>,
 }
 
@@ -98,7 +98,6 @@ impl AppState {
             MongoUserRepo::new(&db),
             MongoNotebookRepo::new(&db),
             MongoNoteRepo::new(&db),
-            MongoNoteContentRepo::new(&db),
             MongoTagRepo::new(&db),
         ));
 

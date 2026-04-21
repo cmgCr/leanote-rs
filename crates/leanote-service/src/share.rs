@@ -102,8 +102,14 @@ impl<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, SN: ShareNoteRepo, SNB:
         Ok(result)
     }
 
-    pub async fn delete_share(&self, share_id: &str, _user_id: &str) -> Result<(), AppError> {
+    pub async fn delete_share(&self, share_id: &str, user_id: &str) -> Result<(), AppError> {
         let sid = ObjectId::parse_str(share_id).map_err(|_| AppError::BadRequest("Invalid share id".into()))?;
+        let uid = ObjectId::parse_str(user_id).map_err(|_| AppError::BadRequest("Invalid user id".into()))?;
+        let share = self.share_note_repo.find_by_id(&sid).await?
+            .ok_or(AppError::NotFound("Share not found".into()))?;
+        if share.user_id != uid && share.to_user_id != uid {
+            return Err(AppError::Forbidden("Not authorized to delete this share".into()));
+        }
         self.share_note_repo.delete(&sid).await
     }
 
@@ -259,8 +265,14 @@ impl<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, SN: ShareNoteRepo, SNB:
         self.share_notebook_repo.update_perm(&sid, perm).await
     }
 
-    pub async fn delete_notebook_share(&self, share_id: &str) -> Result<(), AppError> {
+    pub async fn delete_notebook_share(&self, share_id: &str, user_id: &str) -> Result<(), AppError> {
         let sid = ObjectId::parse_str(share_id).map_err(|_| AppError::BadRequest("Invalid share id".into()))?;
+        let uid = ObjectId::parse_str(user_id).map_err(|_| AppError::BadRequest("Invalid user id".into()))?;
+        let share = self.share_notebook_repo.find_by_id(&sid).await?
+            .ok_or(AppError::NotFound("Share not found".into()))?;
+        if share.user_id != uid && share.to_user_id != uid {
+            return Err(AppError::Forbidden("Not authorized to delete this share".into()));
+        }
         self.share_notebook_repo.delete(&sid).await
     }
 
@@ -268,7 +280,7 @@ impl<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, SN: ShareNoteRepo, SNB:
         let uid = ObjectId::parse_str(user_id).map_err(|_| AppError::BadRequest("Invalid user id".into()))?;
         let nid = ObjectId::parse_str(note_id).map_err(|_| AppError::BadRequest("Invalid note id".into()))?;
         let target_nb = ObjectId::parse_str(notebook_id).map_err(|_| AppError::BadRequest("Invalid notebook id".into()))?;
-        let from_uid = ObjectId::parse_str(from_user_id).map_err(|_| AppError::BadRequest("Invalid from user id".into()))?;
+        let _from_uid = ObjectId::parse_str(from_user_id).map_err(|_| AppError::BadRequest("Invalid from user id".into()))?;
 
         let notebook = self.notebook_repo.find_by_id(&target_nb).await?
             .ok_or(AppError::NotFound("Target notebook not found".into()))?;

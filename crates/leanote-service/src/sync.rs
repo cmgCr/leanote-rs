@@ -1,21 +1,20 @@
 use bson::oid::ObjectId;
 use leanote_core::dto::sync::{SyncNoteRes, SyncNotebookRes, SyncRes, SyncTagRes};
 use leanote_core::AppError;
-use leanote_db::repo::{NoteContentRepo, NoteRepo, NotebookRepo, TagRepo, UserRepo};
+use leanote_db::repo::{NoteRepo, NotebookRepo, TagRepo, UserRepo};
 
 const DEFAULT_SYNC_LIMIT: u32 = 100;
 
-pub struct SyncService<U: UserRepo, NB: NotebookRepo, N: NoteRepo, NC: NoteContentRepo, T: TagRepo> {
+pub struct SyncService<U: UserRepo, NB: NotebookRepo, N: NoteRepo, T: TagRepo> {
     user_repo: U,
     notebook_repo: NB,
     note_repo: N,
-    note_content_repo: NC,
     tag_repo: T,
 }
 
-impl<U: UserRepo, NB: NotebookRepo, N: NoteRepo, NC: NoteContentRepo, T: TagRepo> SyncService<U, NB, N, NC, T> {
-    pub fn new(user_repo: U, notebook_repo: NB, note_repo: N, note_content_repo: NC, tag_repo: T) -> Self {
-        Self { user_repo, notebook_repo, note_repo, note_content_repo, tag_repo }
+impl<U: UserRepo, NB: NotebookRepo, N: NoteRepo, T: TagRepo> SyncService<U, NB, N, T> {
+    pub fn new(user_repo: U, notebook_repo: NB, note_repo: N, tag_repo: T) -> Self {
+        Self { user_repo, notebook_repo, note_repo, tag_repo }
     }
 
     pub async fn sync(&self, user_id: &str, after_usn: i64, limit: Option<u32>) -> Result<SyncRes, AppError> {

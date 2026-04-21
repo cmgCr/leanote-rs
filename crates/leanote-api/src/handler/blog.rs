@@ -139,10 +139,10 @@ pub async fn update_notebook_share_perm(
 
 pub async fn delete_notebook_share(
     Path(share_id): Path<String>,
-    _user: AuthUser,
+    user: AuthUser,
     State(state): State<AppState>,
 ) -> Result<Json<ErrorResponse>, ApiError> {
-    state.share.delete_notebook_share(&share_id).await?;
+    state.share.delete_notebook_share(&share_id, &user.user_id).await?;
     Ok(Json(ErrorResponse::success("deleted")))
 }
 

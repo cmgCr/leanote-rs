@@ -20,6 +20,13 @@ impl MongoShareNotebookRepo {
 
 #[async_trait]
 impl ShareNotebookRepo for MongoShareNotebookRepo {
+    async fn find_by_id(&self, id: &ObjectId) -> Result<Option<ShareNotebook>, AppError> {
+        self.col
+            .find_one(doc! { "_id": id })
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))
+    }
+
     async fn find_by_to_user(&self, to_user_id: &ObjectId) -> Result<Vec<ShareNotebook>, AppError> {
         let mut cursor = self
             .col

@@ -20,6 +20,13 @@ impl MongoShareNoteRepo {
 
 #[async_trait]
 impl ShareNoteRepo for MongoShareNoteRepo {
+    async fn find_by_id(&self, id: &ObjectId) -> Result<Option<ShareNote>, AppError> {
+        self.col
+            .find_one(doc! { "_id": id })
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))
+    }
+
     async fn find_by_to_user(&self, to_user_id: &ObjectId) -> Result<Vec<ShareNote>, AppError> {
         let mut cursor = self
             .col

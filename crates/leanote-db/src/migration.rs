@@ -53,6 +53,13 @@ impl Migration {
         let tags_usn = db.collection::<bson::Document>("tags");
         tags_usn.create_index(IndexModel::builder().keys(doc! { "user_id": 1, "usn": 1 }).build()).await?;
 
+        let share_notebooks = db.collection::<bson::Document>("share_notebooks");
+        share_notebooks.create_index(IndexModel::builder().keys(doc! { "notebook_id": 1, "to_user_id": 1 }).build()).await?;
+        share_notebooks.create_index(IndexModel::builder().keys(doc! { "to_user_id": 1 }).build()).await?;
+
+        let user_blogs = db.collection::<bson::Document>("user_blogs");
+        user_blogs.create_index(IndexModel::builder().keys(doc! { "user_id": 1 }).build()).await?;
+
         info!("Database migrations completed.");
         Ok(())
     }
