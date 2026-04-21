@@ -9,6 +9,7 @@ pub mod attach;
 pub mod blog_comment;
 pub mod blog_like;
 pub mod share_note;
+pub mod share_notebook;
 
 pub mod mongo_user;
 pub mod mongo_notebook;
@@ -21,6 +22,7 @@ pub mod mongo_attach;
 pub mod mongo_blog_comment;
 pub mod mongo_blog_like;
 pub mod mongo_share_note;
+pub mod mongo_share_notebook;
 
 pub use user::UserRepo;
 pub use notebook::NotebookRepo;
@@ -33,6 +35,7 @@ pub use attach::AttachRepo;
 pub use blog_comment::BlogCommentRepo;
 pub use blog_like::BlogLikeRepo;
 pub use share_note::ShareNoteRepo;
+pub use share_notebook::ShareNotebookRepo;
 
 pub use mongo_user::MongoUserRepo;
 pub use mongo_notebook::MongoNotebookRepo;
@@ -45,3 +48,4 @@ pub use mongo_attach::MongoAttachRepo;
 pub use mongo_blog_comment::MongoBlogCommentRepo;
 pub use mongo_blog_like::MongoBlogLikeRepo;
 pub use mongo_share_note::MongoShareNoteRepo;
+pub use mongo_share_notebook::MongoShareNotebookRepo;

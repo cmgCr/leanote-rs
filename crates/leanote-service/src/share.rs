@@ -1,21 +1,25 @@
 use bson::oid::ObjectId;
 use chrono::Utc;
-use leanote_core::dto::share::{SharedNoteRes, ShareInfoRes, ShareNoteReq};
-use leanote_core::model::share::ShareNote;
+use leanote_core::dto::share::{SharedNoteRes, SharedNotebookRes, ShareInfoRes, ShareNoteReq, ShareNotebookReq};
+use leanote_core::model::share::{ShareNote, ShareNotebook};
 use leanote_core::AppError;
-use leanote_db::repo::{NoteContentRepo, NoteRepo, ShareNoteRepo, UserRepo};
+use leanote_db::repo::{NoteContentRepo, NoteRepo, NotebookRepo, ShareNoteRepo, ShareNotebookRepo, UserRepo};
 
-pub struct ShareService<N: NoteRepo, NC: NoteContentRepo, SN: ShareNoteRepo, U: UserRepo> {
+pub struct ShareService<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, SN: ShareNoteRepo, SNB: ShareNotebookRepo, U: UserRepo> {
     note_repo: N,
+    notebook_repo: NB,
     note_content_repo: NC,
     share_note_repo: SN,
+    share_notebook_repo: SNB,
     user_repo: U,
 }
 
-impl<N: NoteRepo, NC: NoteContentRepo, SN: ShareNoteRepo, U: UserRepo> ShareService<N, NC, SN, U> {
-    pub fn new(note_repo: N, note_content_repo: NC, share_note_repo: SN, user_repo: U) -> Self {
-        Self { note_repo, note_content_repo, share_note_repo, user_repo }
+impl<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, SN: ShareNoteRepo, SNB: ShareNotebookRepo, U: UserRepo> ShareService<N, NB, NC, SN, SNB, U> {
+    pub fn new(note_repo: N, notebook_repo: NB, note_content_repo: NC, share_note_repo: SN, share_notebook_repo: SNB, user_repo: U) -> Self {
+        Self { note_repo, notebook_repo, note_content_repo, share_note_repo, share_notebook_repo, user_repo }
     }
+
+    // --- Note sharing ---
 
     pub async fn share_note(&self, user_id: &str, req: ShareNoteReq) -> Result<ShareInfoRes, AppError> {
         let uid = ObjectId::parse_str(user_id).map_err(|_| AppError::BadRequest("Invalid user id".into()))?;
@@ -131,5 +135,129 @@ impl<N: NoteRepo, NC: NoteContentRepo, SN: ShareNoteRepo, U: UserRepo> ShareServ
             created_at: note.created_at.to_rfc3339(),
             updated_at: note.updated_at.to_rfc3339(),
         })
+    }
+
+    // --- Notebook sharing ---
+
+    pub async fn share_notebook(&self, user_id: &str, req: ShareNotebookReq) -> Result<ShareInfoRes, AppError> {
+        let uid = ObjectId::parse_str(user_id).map_err(|_| AppError::BadRequest("Invalid user id".into()))?;
+        let nb_id = ObjectId::parse_str(&req.notebook_id).map_err(|_| AppError::BadRequest("Invalid notebook id".into()))?;
+
+        let notebook = self.notebook_repo.find_by_id(&nb_id).await?
+            .ok_or(AppError::NotFound("Notebook not found".into()))?;
+
+        if notebook.user_id != uid {
+            return Err(AppError::Forbidden("Not your notebook".into()));
+        }
+
+        let to_user = self.user_repo.find_by_email(&req.to_email).await?
+            .ok_or(AppError::NotFound("Target user not found".into()))?;
+
+        if to_user.id.unwrap() == uid {
+            return Err(AppError::BadRequest("Cannot share with yourself".into()));
+        }
+
+        let existing = self.share_notebook_repo.find_by_notebook_and_to_user(&nb_id, to_user.id.as_ref().unwrap()).await?;
+        if existing.is_some() {
+            return Err(AppError::Conflict("Notebook already shared with this user".into()));
+        }
+
+        let perm = if req.perm == 1 { 1 } else { 0 };
+
+        let share = ShareNotebook {
+            id: None,
+            notebook_id: nb_id,
+            user_id: uid,
+            to_user_id: to_user.id.unwrap(),
+            perm,
+            created_at: Utc::now(),
+        };
+
+        let saved = self.share_notebook_repo.insert(share).await?;
+
+        Ok(ShareInfoRes {
+            id: saved.id.unwrap().to_hex(),
+            note_id: None,
+            notebook_id: Some(saved.notebook_id.to_hex()),
+            from_user_id: saved.user_id.to_hex(),
+            from_username: String::new(),
+            perm: saved.perm,
+            created_at: saved.created_at.to_rfc3339(),
+        })
+    }
+
+    pub async fn list_shared_notebooks(&self, user_id: &str) -> Result<Vec<SharedNotebookRes>, AppError> {
+        let uid = ObjectId::parse_str(user_id).map_err(|_| AppError::BadRequest("Invalid user id".into()))?;
+
+        let shares = self.share_notebook_repo.find_by_to_user(&uid).await?;
+
+        let mut result = Vec::new();
+        for share in &shares {
+            let notebook = match self.notebook_repo.find_by_id(&share.notebook_id).await? {
+                Some(nb) => nb,
+                None => continue,
+            };
+
+            let from_username = self.user_repo.find_by_id(&share.user_id).await
+                .ok()
+                .flatten()
+                .map(|u| u.username.clone())
+                .unwrap_or_default();
+
+            result.push(SharedNotebookRes {
+                id: share.id.unwrap().to_hex(),
+                title: notebook.title,
+                parent_id: notebook.parent_id.map(|id| id.to_hex()),
+                from_user_id: share.user_id.to_hex(),
+                from_username,
+                perm: share.perm,
+                created_at: share.created_at.to_rfc3339(),
+            });
+        }
+        Ok(result)
+    }
+
+    pub async fn list_notebook_share_users(&self, user_id: &str, notebook_id: &str) -> Result<Vec<ShareInfoRes>, AppError> {
+        let uid = ObjectId::parse_str(user_id).map_err(|_| AppError::BadRequest("Invalid user id".into()))?;
+        let nb_id = ObjectId::parse_str(notebook_id).map_err(|_| AppError::BadRequest("Invalid notebook id".into()))?;
+
+        let notebook = self.notebook_repo.find_by_id(&nb_id).await?
+            .ok_or(AppError::NotFound("Notebook not found".into()))?;
+
+        if notebook.user_id != uid {
+            return Err(AppError::Forbidden("Not your notebook".into()));
+        }
+
+        let shares = self.share_notebook_repo.find_by_notebook(&nb_id).await?;
+        let mut result = Vec::new();
+        for share in &shares {
+            let to_username = self.user_repo.find_by_id(&share.to_user_id).await
+                .ok()
+                .flatten()
+                .map(|u| u.username.clone())
+                .unwrap_or_default();
+
+            result.push(ShareInfoRes {
+                id: share.id.unwrap().to_hex(),
+                note_id: None,
+                notebook_id: Some(share.notebook_id.to_hex()),
+                from_user_id: share.user_id.to_hex(),
+                from_username: to_username,
+                perm: share.perm,
+                created_at: share.created_at.to_rfc3339(),
+            });
+        }
+        Ok(result)
+    }
+
+    pub async fn update_notebook_share_perm(&self, share_id: &str, perm: i32) -> Result<(), AppError> {
+        let sid = ObjectId::parse_str(share_id).map_err(|_| AppError::BadRequest("Invalid share id".into()))?;
+        let perm = if perm == 1 { 1 } else { 0 };
+        self.share_notebook_repo.update_perm(&sid, perm).await
+    }
+
+    pub async fn delete_notebook_share(&self, share_id: &str) -> Result<(), AppError> {
+        let sid = ObjectId::parse_str(share_id).map_err(|_| AppError::BadRequest("Invalid share id".into()))?;
+        self.share_notebook_repo.delete(&sid).await
     }
 }

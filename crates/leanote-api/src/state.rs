@@ -5,7 +5,7 @@ use leanote_db::MongoPool;
 use leanote_db::repo::{
     MongoAttachRepo, MongoBlogCommentRepo, MongoBlogLikeRepo, MongoFileRepo,
     MongoNoteContentHistoryRepo, MongoNoteContentRepo, MongoNoteRepo, MongoNotebookRepo,
-    MongoShareNoteRepo, MongoTagRepo, MongoUserRepo,
+    MongoShareNoteRepo, MongoShareNotebookRepo, MongoTagRepo, MongoUserRepo,
 };
 use leanote_service::{AttachService, AuthService, BlogService, FileService, NotebookService, NoteService, ShareService, SyncService, TagService, UserService};
 
@@ -21,7 +21,7 @@ pub struct AppState {
     pub file: Arc<FileService<MongoFileRepo>>,
     pub attach: Arc<AttachService<MongoAttachRepo, MongoNoteRepo>>,
     pub blog: Arc<BlogService<MongoNoteRepo, MongoNoteContentRepo, MongoBlogCommentRepo, MongoBlogLikeRepo, MongoUserRepo>>,
-    pub share: Arc<ShareService<MongoNoteRepo, MongoNoteContentRepo, MongoShareNoteRepo, MongoUserRepo>>,
+    pub share: Arc<ShareService<MongoNoteRepo, MongoNotebookRepo, MongoNoteContentRepo, MongoShareNoteRepo, MongoShareNotebookRepo, MongoUserRepo>>,
     pub sync: Arc<SyncService<MongoUserRepo, MongoNotebookRepo, MongoNoteRepo, MongoNoteContentRepo, MongoTagRepo>>,
 }
 
@@ -86,8 +86,10 @@ impl AppState {
 
         let share = Arc::new(ShareService::new(
             MongoNoteRepo::new(&db),
+            MongoNotebookRepo::new(&db),
             MongoNoteContentRepo::new(&db),
             MongoShareNoteRepo::new(&db),
+            MongoShareNotebookRepo::new(&db),
             MongoUserRepo::new(&db),
         ));
 

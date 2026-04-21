@@ -16,6 +16,11 @@ pub struct ShareNotebookReq {
     pub perm: i32,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct UpdateSharePermReq {
+    pub perm: i32,
+}
+
 #[derive(Debug, Serialize)]
 pub struct ShareInfoRes {
     pub id: String,
@@ -36,4 +41,15 @@ pub struct SharedNoteRes {
     pub from_username: String,
     pub perm: i32,
     pub updated_at: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct SharedNotebookRes {
+    pub id: String,
+    pub title: String,
+    pub parent_id: Option<String>,
+    pub from_user_id: String,
+    pub from_username: String,
+    pub perm: i32,
+    pub created_at: String,
 }

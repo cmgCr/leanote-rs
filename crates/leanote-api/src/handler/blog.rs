@@ -1,6 +1,6 @@
 use axum::{extract::{Path, Query, State}, Json};
 use leanote_core::dto::blog::{BlogPostRes, CommentRes, CreateCommentReq, LikeRes, ListBlogReq};
-use leanote_core::dto::share::{SharedNoteRes, ShareNoteReq, ShareInfoRes};
+use leanote_core::dto::share::{SharedNoteRes, ShareNoteReq, ShareInfoRes, ShareNotebookReq, UpdateSharePermReq, SharedNotebookRes};
 use leanote_core::error::ErrorResponse;
 
 use crate::error::ApiError;
@@ -61,6 +61,8 @@ pub async fn delete_comment(
     Ok(Json(ErrorResponse::success("deleted")))
 }
 
+// --- Share note ---
+
 pub async fn share_note(
     user: AuthUser,
     State(state): State<AppState>,
@@ -93,6 +95,53 @@ pub async fn delete_share(
     State(state): State<AppState>,
 ) -> Result<Json<ErrorResponse>, ApiError> {
     state.share.delete_share(&id, &user.user_id).await?;
+    Ok(Json(ErrorResponse::success("deleted")))
+}
+
+// --- Share notebook ---
+
+pub async fn share_notebook(
+    user: AuthUser,
+    State(state): State<AppState>,
+    Json(req): Json<ShareNotebookReq>,
+) -> Result<Json<ShareInfoRes>, ApiError> {
+    let res = state.share.share_notebook(&user.user_id, req).await?;
+    Ok(Json(res))
+}
+
+pub async fn list_shared_notebooks(
+    user: AuthUser,
+    State(state): State<AppState>,
+) -> Result<Json<Vec<SharedNotebookRes>>, ApiError> {
+    let res = state.share.list_shared_notebooks(&user.user_id).await?;
+    Ok(Json(res))
+}
+
+pub async fn list_notebook_share_users(
+    Path(notebook_id): Path<String>,
+    user: AuthUser,
+    State(state): State<AppState>,
+) -> Result<Json<Vec<ShareInfoRes>>, ApiError> {
+    let res = state.share.list_notebook_share_users(&user.user_id, &notebook_id).await?;
+    Ok(Json(res))
+}
+
+pub async fn update_notebook_share_perm(
+    Path(share_id): Path<String>,
+    _user: AuthUser,
+    State(state): State<AppState>,
+    Json(req): Json<UpdateSharePermReq>,
+) -> Result<Json<ErrorResponse>, ApiError> {
+    state.share.update_notebook_share_perm(&share_id, req.perm).await?;
+    Ok(Json(ErrorResponse::success("updated")))
+}
+
+pub async fn delete_notebook_share(
+    Path(share_id): Path<String>,
+    _user: AuthUser,
+    State(state): State<AppState>,
+) -> Result<Json<ErrorResponse>, ApiError> {
+    state.share.delete_notebook_share(&share_id).await?;
     Ok(Json(ErrorResponse::success("deleted")))
 }
 
