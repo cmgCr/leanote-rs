@@ -50,6 +50,7 @@ pub fn create_router(state: AppState, config: &AppConfig) -> Router {
         .route("/files/attachs/{note_id}", get(handler::file::list_attachs))
         .route("/blog/posts/{id}/like", post(handler::blog::toggle_like))
         .route("/blog/posts/{id}/comments", post(handler::blog::add_comment).delete(handler::blog::delete_comment))
+        .route("/blog/settings", get(handler::blog_settings::get_settings).put(handler::blog_settings::update_settings))
         .route("/share/notes", post(handler::blog::share_note).get(handler::blog::list_shared_notes))
         .route("/share/notes/{id}", get(handler::blog::get_shared_note).delete(handler::blog::delete_share))
         .route("/share/notebooks", post(handler::blog::share_notebook).get(handler::blog::list_shared_notebooks))

@@ -7,3 +7,4 @@ pub mod file;
 pub mod blog;
 pub mod share;
 pub mod sync;
+pub mod user_blog;

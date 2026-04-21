@@ -7,3 +7,4 @@ pub mod tag;
 pub mod blog;
 pub mod share;
 pub mod file;
+pub mod user_blog;

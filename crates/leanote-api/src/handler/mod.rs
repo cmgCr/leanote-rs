@@ -5,4 +5,5 @@ pub mod note;
 pub mod tag;
 pub mod file;
 pub mod blog;
+pub mod blog_settings;
 pub mod sync;

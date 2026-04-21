@@ -5,9 +5,9 @@ use leanote_db::MongoPool;
 use leanote_db::repo::{
     MongoAttachRepo, MongoBlogCommentRepo, MongoBlogLikeRepo, MongoFileRepo,
     MongoNoteContentHistoryRepo, MongoNoteContentRepo, MongoNoteRepo, MongoNotebookRepo,
-    MongoShareNoteRepo, MongoShareNotebookRepo, MongoTagRepo, MongoUserRepo,
+    MongoShareNoteRepo, MongoShareNotebookRepo, MongoTagRepo, MongoUserBlogRepo, MongoUserRepo,
 };
-use leanote_service::{AttachService, AuthService, BlogService, FileService, NotebookService, NoteService, ShareService, SyncService, TagService, UserService};
+use leanote_service::{AttachService, AuthService, BlogService, BlogSettingsService, FileService, NotebookService, NoteService, ShareService, SyncService, TagService, UserService};
 
 use crate::config::AppConfig;
 
@@ -23,6 +23,7 @@ pub struct AppState {
     pub blog: Arc<BlogService<MongoNoteRepo, MongoNoteContentRepo, MongoBlogCommentRepo, MongoBlogLikeRepo, MongoUserRepo>>,
     pub share: Arc<ShareService<MongoNoteRepo, MongoNotebookRepo, MongoNoteContentRepo, MongoShareNoteRepo, MongoShareNotebookRepo, MongoUserRepo>>,
     pub sync: Arc<SyncService<MongoUserRepo, MongoNotebookRepo, MongoNoteRepo, MongoNoteContentRepo, MongoTagRepo>>,
+    pub blog_settings: Arc<BlogSettingsService<MongoUserBlogRepo>>,
 }
 
 impl AppState {
@@ -101,6 +102,10 @@ impl AppState {
             MongoTagRepo::new(&db),
         ));
 
-        Self { auth, user, notebook, note, tag, file, attach, blog, share, sync }
+        let blog_settings = Arc::new(BlogSettingsService::new(
+            MongoUserBlogRepo::new(&db),
+        ));
+
+        Self { auth, user, notebook, note, tag, file, attach, blog, share, sync, blog_settings }
     }
 }
