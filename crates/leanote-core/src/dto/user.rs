@@ -18,6 +18,7 @@ pub struct UserRes {
     pub id: String,
     pub username: String,
     pub email: String,
+    pub logo: String,
     pub role: String,
     pub created_at: String,
 }

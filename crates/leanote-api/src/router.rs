@@ -34,6 +34,7 @@ pub fn create_router(state: AppState, config: &AppConfig) -> Router {
     let protected_routes = Router::new()
         .route("/auth/logout", post(handler::auth::logout))
         .route("/users/me", get(handler::user::get_me).put(handler::user::update_me))
+        .route("/users/avatar", post(handler::user::upload_avatar))
         .route("/notebooks", get(handler::notebook::list).post(handler::notebook::create))
         .route("/notebooks/{id}", put(handler::notebook::update).delete(handler::notebook::delete))
         .route("/notes", get(handler::note::list).post(handler::note::create))

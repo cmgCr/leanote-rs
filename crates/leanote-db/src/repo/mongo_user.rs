@@ -82,4 +82,15 @@ impl UserRepo for MongoUserRepo {
         let user = result.ok_or(AppError::NotFound("User not found".into()))?;
         Ok(user.last_usn)
     }
+
+    async fn update_logo(&self, user_id: &ObjectId, logo: &str) -> Result<(), AppError> {
+        self.col
+            .update_one(
+                doc! { "_id": user_id },
+                doc! { "$set": { "logo": logo } },
+            )
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+        Ok(())
+    }
 }

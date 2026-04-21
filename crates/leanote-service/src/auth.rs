@@ -74,6 +74,7 @@ impl<R: UserRepo> AuthService<R> {
             email: req.email,
             password: Some(password_hash),
             password_salt: None,
+            logo: String::new(),
             last_usn: 0,
             role: UserRole::Normal,
             status: UserStatus::Active,

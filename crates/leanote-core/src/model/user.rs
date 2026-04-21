@@ -12,6 +12,8 @@ pub struct User {
     pub password: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub password_salt: Option<String>,
+    #[serde(default)]
+    pub logo: String,
     pub role: UserRole,
     pub status: UserStatus,
     #[serde(default)]
