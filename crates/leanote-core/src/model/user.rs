@@ -14,6 +14,8 @@ pub struct User {
     pub password_salt: Option<String>,
     pub role: UserRole,
     pub status: UserStatus,
+    #[serde(default)]
+    pub last_usn: i64,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }

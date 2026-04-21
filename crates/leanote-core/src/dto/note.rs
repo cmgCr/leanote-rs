@@ -16,6 +16,8 @@ pub struct UpdateNoteReq {
     pub tags: Option<Vec<String>>,
     pub is_blog: Option<bool>,
     pub is_top: Option<bool>,
+    #[serde(default)]
+    pub usn: Option<i64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -26,6 +28,7 @@ pub struct NoteRes {
     pub is_blog: bool,
     pub is_top: bool,
     pub tags: Vec<String>,
+    pub usn: i64,
     pub content: Option<String>,
     pub created_at: String,
     pub updated_at: String,

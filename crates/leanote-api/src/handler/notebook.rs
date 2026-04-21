@@ -24,19 +24,19 @@ pub async fn create(
 
 pub async fn update(
     State(state): State<AppState>,
-    _user: AuthUser,
+    user: AuthUser,
     Path(id): Path<String>,
     Json(req): Json<UpdateNotebookReq>,
 ) -> Result<Json<NotebookRes>, ApiError> {
-    let res = state.notebook.update(&id, req).await?;
+    let res = state.notebook.update(&user.user_id, &id, req).await?;
     Ok(Json(res))
 }
 
 pub async fn delete(
     State(state): State<AppState>,
-    _user: AuthUser,
+    user: AuthUser,
     Path(id): Path<String>,
 ) -> Result<Json<leanote_core::error::ErrorResponse>, ApiError> {
-    state.notebook.delete(&id).await?;
+    state.notebook.delete(&user.user_id, &id).await?;
     Ok(Json(leanote_core::error::ErrorResponse::success("deleted")))
 }

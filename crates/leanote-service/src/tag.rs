@@ -1,45 +1,54 @@
 use bson::oid::ObjectId;
+use leanote_core::dto::tag::TagRes;
 use leanote_core::AppError;
 use leanote_core::model::tag::Tag;
-use leanote_db::repo::TagRepo;
+use leanote_db::repo::{TagRepo, UserRepo};
 use chrono::Utc;
 
-pub struct TagService<R: TagRepo> {
-    tag_repo: R,
+pub struct TagService<T: TagRepo, U: UserRepo> {
+    tag_repo: T,
+    user_repo: U,
 }
 
-impl<R: TagRepo> TagService<R> {
-    pub fn new(tag_repo: R) -> Self {
-        Self { tag_repo }
+impl<T: TagRepo, U: UserRepo> TagService<T, U> {
+    pub fn new(tag_repo: T, user_repo: U) -> Self {
+        Self { tag_repo, user_repo }
     }
 
-    pub async fn list(&self, user_id: &str) -> Result<Vec<Tag>, AppError> {
+    pub async fn list(&self, user_id: &str) -> Result<Vec<TagRes>, AppError> {
         let uid = ObjectId::parse_str(user_id)
             .map_err(|_| AppError::BadRequest("Invalid user id".into()))?;
-        self.tag_repo.find_by_user(&uid).await
+        let tags = self.tag_repo.find_by_user(&uid).await?;
+        Ok(tags.iter().map(tag_to_res).collect())
     }
 
-    pub async fn create(&self, user_id: &str, name: String) -> Result<Tag, AppError> {
+    pub async fn create(&self, user_id: &str, name: String) -> Result<TagRes, AppError> {
         let uid = ObjectId::parse_str(user_id)
             .map_err(|_| AppError::BadRequest("Invalid user id".into()))?;
 
         if let Some(existing) = self.tag_repo.find_by_name(&uid, &name).await? {
             self.tag_repo.inc_count(existing.id.as_ref().unwrap(), 1).await?;
+            let usn = self.user_repo.inc_usn(&uid).await?;
             let mut updated = existing;
             updated.count += 1;
-            return Ok(updated);
+            updated.usn = usn;
+            return Ok(tag_to_res(&updated));
         }
 
+        let usn = self.user_repo.inc_usn(&uid).await?;
         let now = Utc::now();
         let tag = Tag {
             id: None,
             user_id: uid,
             name,
             count: 1,
+            usn,
+            is_deleted: false,
             created_at: now,
         };
 
-        self.tag_repo.insert(tag).await
+        let tag = self.tag_repo.insert(tag).await?;
+        Ok(tag_to_res(&tag))
     }
 
     pub async fn delete(&self, user_id: &str, tag_id: &str) -> Result<(), AppError> {
@@ -59,5 +68,15 @@ impl<R: TagRepo> TagService<R> {
         }
 
         self.tag_repo.delete(&oid).await
+    }
+}
+
+fn tag_to_res(tag: &Tag) -> TagRes {
+    TagRes {
+        id: tag.id.unwrap().to_hex(),
+        name: tag.name.clone(),
+        count: tag.count,
+        usn: tag.usn,
+        created_at: tag.created_at.to_rfc3339(),
     }
 }

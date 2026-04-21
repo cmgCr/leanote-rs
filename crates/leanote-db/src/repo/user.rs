@@ -11,4 +11,5 @@ pub trait UserRepo: Send + Sync {
     async fn insert(&self, user: User) -> AppResult<User>;
     async fn update(&self, user: User) -> AppResult<User>;
     async fn delete(&self, id: &ObjectId) -> AppResult<()>;
+    async fn inc_usn(&self, user_id: &ObjectId) -> AppResult<i64>;
 }

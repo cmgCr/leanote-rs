@@ -9,5 +9,9 @@ pub struct Tag {
     pub user_id: ObjectId,
     pub name: String,
     pub count: i32,
+    #[serde(default)]
+    pub usn: i64,
+    #[serde(default)]
+    pub is_deleted: bool,
     pub created_at: DateTime<Utc>,
 }

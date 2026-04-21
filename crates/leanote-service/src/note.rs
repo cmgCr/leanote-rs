@@ -4,19 +4,20 @@ use leanote_core::model::note::Note;
 use leanote_core::model::note_content::NoteContent;
 use leanote_core::model::note_content_history::{EachHistory, NoteContentHistory};
 use leanote_core::AppError;
-use leanote_db::repo::{NoteContentHistoryRepo, NoteContentRepo, NoteRepo, NotebookRepo};
+use leanote_db::repo::{NoteContentHistoryRepo, NoteContentRepo, NoteRepo, NotebookRepo, UserRepo};
 use chrono::Utc;
 
-pub struct NoteService<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, NCH: NoteContentHistoryRepo> {
+pub struct NoteService<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, NCH: NoteContentHistoryRepo, U: UserRepo> {
     note_repo: N,
     notebook_repo: NB,
     note_content_repo: NC,
     note_content_history_repo: NCH,
+    user_repo: U,
 }
 
-impl<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, NCH: NoteContentHistoryRepo> NoteService<N, NB, NC, NCH> {
-    pub fn new(note_repo: N, notebook_repo: NB, note_content_repo: NC, note_content_history_repo: NCH) -> Self {
-        Self { note_repo, notebook_repo, note_content_repo, note_content_history_repo }
+impl<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, NCH: NoteContentHistoryRepo, U: UserRepo> NoteService<N, NB, NC, NCH, U> {
+    pub fn new(note_repo: N, notebook_repo: NB, note_content_repo: NC, note_content_history_repo: NCH, user_repo: U) -> Self {
+        Self { note_repo, notebook_repo, note_content_repo, note_content_history_repo, user_repo }
     }
 
     pub async fn list(&self, user_id: &str, req: ListNotesReq) -> Result<Vec<NoteRes>, AppError> {
@@ -47,6 +48,7 @@ impl<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, NCH: NoteContentHistory
                 is_blog: n.is_blog,
                 is_top: n.is_top,
                 tags: n.tags.clone(),
+                usn: n.usn,
                 content,
                 created_at: n.created_at.to_rfc3339(),
                 updated_at: n.updated_at.to_rfc3339(),
@@ -65,6 +67,7 @@ impl<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, NCH: NoteContentHistory
             .await?
             .ok_or(AppError::BadRequest("Notebook not found".into()))?;
 
+        let usn = self.user_repo.inc_usn(&uid).await?;
         let now = Utc::now();
         let content_text = req.content.clone().unwrap_or_default();
         let note = Note {
@@ -81,10 +84,10 @@ impl<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, NCH: NoteContentHistory
             read_num: 0,
             like_num: 0,
             comment_num: 0,
-            public_time: None,
+            public_time: Some(now),
             created_at: now,
             updated_at: now,
-            usn: 0,
+            usn,
         };
 
         let n = self.note_repo.insert(note).await?;
@@ -106,6 +109,7 @@ impl<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, NCH: NoteContentHistory
             is_blog: n.is_blog,
             is_top: n.is_top,
             tags: n.tags,
+            usn: n.usn,
             content: Some(content_text),
             created_at: n.created_at.to_rfc3339(),
             updated_at: n.updated_at.to_rfc3339(),
@@ -134,6 +138,7 @@ impl<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, NCH: NoteContentHistory
             is_blog: n.is_blog,
             is_top: n.is_top,
             tags: n.tags,
+            usn: n.usn,
             content,
             created_at: n.created_at.to_rfc3339(),
             updated_at: n.updated_at.to_rfc3339(),
@@ -153,6 +158,12 @@ impl<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, NCH: NoteContentHistory
             return Err(AppError::Forbidden("Not your note".into()));
         }
 
+        if let Some(usn) = req.usn {
+            if n.usn != usn {
+                return Err(AppError::Conflict(format!("Conflict: note usn is {}, you sent {}", n.usn, usn)));
+            }
+        }
+
         if let Some(title) = req.title {
             n.title = title;
         }
@@ -165,10 +176,16 @@ impl<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, NCH: NoteContentHistory
         }
         if let Some(is_blog) = req.is_blog {
             n.is_blog = is_blog;
+            if is_blog && n.public_time.is_none() {
+                n.public_time = Some(Utc::now());
+            }
         }
         if let Some(is_top) = req.is_top {
             n.is_top = is_top;
         }
+
+        let usn = self.user_repo.inc_usn(&uid).await?;
+        n.usn = usn;
         n.updated_at = Utc::now();
 
         let n = self.note_repo.update(n).await?;
@@ -209,6 +226,7 @@ impl<N: NoteRepo, NB: NotebookRepo, NC: NoteContentRepo, NCH: NoteContentHistory
             is_blog: n.is_blog,
             is_top: n.is_top,
             tags: n.tags,
+            usn: n.usn,
             content,
             created_at: n.created_at.to_rfc3339(),
             updated_at: n.updated_at.to_rfc3339(),

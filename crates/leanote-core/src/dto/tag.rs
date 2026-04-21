@@ -10,5 +10,6 @@ pub struct TagRes {
     pub id: String,
     pub name: String,
     pub count: i32,
+    pub usn: i64,
     pub created_at: String,
 }

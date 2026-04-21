@@ -101,6 +101,25 @@ impl NoteRepo for MongoNoteRepo {
             .map_err(|e| AppError::Internal(e.to_string()))
     }
 
+    async fn find_sync_by_user(&self, user_id: &ObjectId, after_usn: i64, limit: u32) -> Result<Vec<Note>, AppError> {
+        let mut cursor = self
+            .col
+            .find(doc! { "user_id": user_id, "usn": { "$gt": after_usn } })
+            .sort(doc! { "usn": 1 })
+            .limit(limit as i64)
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+
+        let mut result = Vec::new();
+        while cursor.advance().await.map_err(|e| AppError::Internal(e.to_string()))? {
+            let n = cursor
+                .deserialize_current()
+                .map_err(|e| AppError::Internal(e.to_string()))?;
+            result.push(n);
+        }
+        Ok(result)
+    }
+
     async fn inc_read_num(&self, id: &ObjectId) -> Result<(), AppError> {
         self.col
             .update_one(doc! { "_id": id }, doc! { "$inc": { "read_num": 1 } })

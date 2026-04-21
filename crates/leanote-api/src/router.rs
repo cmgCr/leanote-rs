@@ -51,6 +51,8 @@ pub fn create_router(state: AppState, config: &AppConfig) -> Router {
         .route("/blog/posts/{id}/comments", post(handler::blog::add_comment).delete(handler::blog::delete_comment))
         .route("/share/notes", post(handler::blog::share_note).get(handler::blog::list_shared_notes))
         .route("/share/notes/{id}", get(handler::blog::get_shared_note).delete(handler::blog::delete_share))
+        .route("/sync", get(handler::sync::sync))
+        .route("/sync/usn", get(handler::sync::get_usn))
         .layer(axum::middleware::from_fn_with_state(
             state.clone(),
             crate::middleware::auth::auth_middleware,

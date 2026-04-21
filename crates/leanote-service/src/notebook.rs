@@ -2,17 +2,18 @@ use bson::oid::ObjectId;
 use leanote_core::dto::notebook::{CreateNotebookReq, NotebookRes, UpdateNotebookReq};
 use leanote_core::model::notebook::Notebook;
 use leanote_core::AppError;
-use leanote_db::repo::{NotebookRepo, NoteRepo};
+use leanote_db::repo::{NoteRepo, NotebookRepo, UserRepo};
 use chrono::Utc;
 
-pub struct NotebookService<NB: NotebookRepo, N: NoteRepo> {
+pub struct NotebookService<NB: NotebookRepo, N: NoteRepo, U: UserRepo> {
     notebook_repo: NB,
     note_repo: N,
+    user_repo: U,
 }
 
-impl<NB: NotebookRepo, N: NoteRepo> NotebookService<NB, N> {
-    pub fn new(notebook_repo: NB, note_repo: N) -> Self {
-        Self { notebook_repo, note_repo }
+impl<NB: NotebookRepo, N: NoteRepo, U: UserRepo> NotebookService<NB, N, U> {
+    pub fn new(notebook_repo: NB, note_repo: N, user_repo: U) -> Self {
+        Self { notebook_repo, note_repo, user_repo }
     }
 
     pub async fn list(&self, user_id: &str) -> Result<Vec<NotebookRes>, AppError> {
@@ -27,6 +28,7 @@ impl<NB: NotebookRepo, N: NoteRepo> NotebookService<NB, N> {
                 parent_id: nb.parent_id.map(|id| id.to_hex()),
                 seq: nb.seq,
                 note_count,
+                usn: nb.usn,
                 created_at: nb.created_at.to_rfc3339(),
                 updated_at: nb.updated_at.to_rfc3339(),
             });
@@ -42,6 +44,8 @@ impl<NB: NotebookRepo, N: NoteRepo> NotebookService<NB, N> {
             .transpose()
             .map_err(|_| AppError::BadRequest("Invalid parent_id".into()))?;
 
+        let usn = self.user_repo.inc_usn(&uid).await?;
+
         let now = Utc::now();
         let notebook = Notebook {
             id: None,
@@ -52,7 +56,7 @@ impl<NB: NotebookRepo, N: NoteRepo> NotebookService<NB, N> {
             is_deleted: false,
             created_at: now,
             updated_at: now,
-            usn: 0,
+            usn,
         };
 
         let nb = self.notebook_repo.insert(notebook).await?;
@@ -62,18 +66,30 @@ impl<NB: NotebookRepo, N: NoteRepo> NotebookService<NB, N> {
             parent_id: nb.parent_id.map(|id| id.to_hex()),
             seq: nb.seq,
             note_count: 0,
+            usn: nb.usn,
             created_at: nb.created_at.to_rfc3339(),
             updated_at: nb.updated_at.to_rfc3339(),
         })
     }
 
-    pub async fn update(&self, notebook_id: &str, req: UpdateNotebookReq) -> Result<NotebookRes, AppError> {
+    pub async fn update(&self, user_id: &str, notebook_id: &str, req: UpdateNotebookReq) -> Result<NotebookRes, AppError> {
+        let uid = ObjectId::parse_str(user_id).map_err(|_| AppError::BadRequest("Invalid user id".into()))?;
         let oid = ObjectId::parse_str(notebook_id).map_err(|_| AppError::BadRequest("Invalid notebook id".into()))?;
         let mut nb = self
             .notebook_repo
             .find_by_id(&oid)
             .await?
             .ok_or(AppError::NotFound("Notebook not found".into()))?;
+
+        if nb.user_id != uid {
+            return Err(AppError::Forbidden("Not your notebook".into()));
+        }
+
+        if let Some(usn) = req.usn {
+            if nb.usn != usn {
+                return Err(AppError::Conflict(format!("Conflict: notebook usn is {}, you sent {}", nb.usn, usn)));
+            }
+        }
 
         if let Some(title) = req.title {
             nb.title = title;
@@ -89,6 +105,9 @@ impl<NB: NotebookRepo, N: NoteRepo> NotebookService<NB, N> {
         }
         nb.updated_at = Utc::now();
 
+        let usn = self.user_repo.inc_usn(&uid).await?;
+        nb.usn = usn;
+
         let note_count = self.note_repo.count_by_notebook(&oid).await.unwrap_or(0) as i32;
         let nb = self.notebook_repo.update(nb).await?;
         Ok(NotebookRes {
@@ -97,13 +116,16 @@ impl<NB: NotebookRepo, N: NoteRepo> NotebookService<NB, N> {
             parent_id: nb.parent_id.map(|id| id.to_hex()),
             seq: nb.seq,
             note_count,
+            usn: nb.usn,
             created_at: nb.created_at.to_rfc3339(),
             updated_at: nb.updated_at.to_rfc3339(),
         })
     }
 
-    pub async fn delete(&self, notebook_id: &str) -> Result<(), AppError> {
+    pub async fn delete(&self, user_id: &str, notebook_id: &str) -> Result<(), AppError> {
+        let _uid = ObjectId::parse_str(user_id).map_err(|_| AppError::BadRequest("Invalid user id".into()))?;
         let oid = ObjectId::parse_str(notebook_id).map_err(|_| AppError::BadRequest("Invalid notebook id".into()))?;
-        self.notebook_repo.delete(&oid).await
+        self.notebook_repo.delete(&oid).await?;
+        Ok(())
     }
 }

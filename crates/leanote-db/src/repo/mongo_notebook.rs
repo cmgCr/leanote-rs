@@ -91,4 +91,23 @@ impl NotebookRepo for MongoNotebookRepo {
             .map_err(|e| AppError::Internal(e.to_string()))?;
         Ok(())
     }
+
+    async fn find_sync_by_user(&self, user_id: &ObjectId, after_usn: i64, limit: u32) -> Result<Vec<Notebook>, AppError> {
+        let mut cursor = self
+            .col
+            .find(doc! { "user_id": user_id, "usn": { "$gt": after_usn } })
+            .sort(doc! { "usn": 1 })
+            .limit(limit as i64)
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+
+        let mut result = Vec::new();
+        while cursor.advance().await.map_err(|e| AppError::Internal(e.to_string()))? {
+            let nb = cursor
+                .deserialize_current()
+                .map_err(|e| AppError::Internal(e.to_string()))?;
+            result.push(nb);
+        }
+        Ok(result)
+    }
 }

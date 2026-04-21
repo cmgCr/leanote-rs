@@ -7,7 +7,7 @@ use leanote_db::repo::{
     MongoNoteContentHistoryRepo, MongoNoteContentRepo, MongoNoteRepo, MongoNotebookRepo,
     MongoShareNoteRepo, MongoTagRepo, MongoUserRepo,
 };
-use leanote_service::{AttachService, AuthService, BlogService, FileService, NotebookService, NoteService, ShareService, TagService, UserService};
+use leanote_service::{AttachService, AuthService, BlogService, FileService, NotebookService, NoteService, ShareService, SyncService, TagService, UserService};
 
 use crate::config::AppConfig;
 
@@ -15,13 +15,14 @@ use crate::config::AppConfig;
 pub struct AppState {
     pub auth: Arc<AuthService<MongoUserRepo>>,
     pub user: Arc<UserService<MongoUserRepo>>,
-    pub notebook: Arc<NotebookService<MongoNotebookRepo, MongoNoteRepo>>,
-    pub note: Arc<NoteService<MongoNoteRepo, MongoNotebookRepo, MongoNoteContentRepo, MongoNoteContentHistoryRepo>>,
-    pub tag: Arc<TagService<MongoTagRepo>>,
+    pub notebook: Arc<NotebookService<MongoNotebookRepo, MongoNoteRepo, MongoUserRepo>>,
+    pub note: Arc<NoteService<MongoNoteRepo, MongoNotebookRepo, MongoNoteContentRepo, MongoNoteContentHistoryRepo, MongoUserRepo>>,
+    pub tag: Arc<TagService<MongoTagRepo, MongoUserRepo>>,
     pub file: Arc<FileService<MongoFileRepo>>,
     pub attach: Arc<AttachService<MongoAttachRepo, MongoNoteRepo>>,
     pub blog: Arc<BlogService<MongoNoteRepo, MongoNoteContentRepo, MongoBlogCommentRepo, MongoBlogLikeRepo, MongoUserRepo>>,
     pub share: Arc<ShareService<MongoNoteRepo, MongoNoteContentRepo, MongoShareNoteRepo, MongoUserRepo>>,
+    pub sync: Arc<SyncService<MongoUserRepo, MongoNotebookRepo, MongoNoteRepo, MongoNoteContentRepo, MongoTagRepo>>,
 }
 
 impl AppState {
@@ -43,6 +44,7 @@ impl AppState {
         let notebook = Arc::new(NotebookService::new(
             MongoNotebookRepo::new(&db),
             MongoNoteRepo::new(&db),
+            MongoUserRepo::new(&db),
         ));
 
         let note = Arc::new(NoteService::new(
@@ -50,9 +52,13 @@ impl AppState {
             MongoNotebookRepo::new(&db),
             MongoNoteContentRepo::new(&db),
             MongoNoteContentHistoryRepo::new(&db),
+            MongoUserRepo::new(&db),
         ));
 
-        let tag = Arc::new(TagService::new(MongoTagRepo::new(&db)));
+        let tag = Arc::new(TagService::new(
+            MongoTagRepo::new(&db),
+            MongoUserRepo::new(&db),
+        ));
 
         let max_image_size_bytes = config.upload.max_image_size_mb * 1024 * 1024;
         let max_attach_size_bytes = config.upload.max_attach_size_mb * 1024 * 1024;
@@ -85,6 +91,14 @@ impl AppState {
             MongoUserRepo::new(&db),
         ));
 
-        Self { auth, user, notebook, note, tag, file, attach, blog, share }
+        let sync = Arc::new(SyncService::new(
+            MongoUserRepo::new(&db),
+            MongoNotebookRepo::new(&db),
+            MongoNoteRepo::new(&db),
+            MongoNoteContentRepo::new(&db),
+            MongoTagRepo::new(&db),
+        ));
+
+        Self { auth, user, notebook, note, tag, file, attach, blog, share, sync }
     }
 }

@@ -45,6 +45,13 @@ impl Migration {
 
         let notes_blog = db.collection::<bson::Document>("notes");
         notes_blog.create_index(IndexModel::builder().keys(doc! { "user_id": 1, "is_blog": 1, "is_deleted": 1 }).build()).await?;
+        notes_blog.create_index(IndexModel::builder().keys(doc! { "user_id": 1, "usn": 1 }).build()).await?;
+
+        let notebooks_usn = db.collection::<bson::Document>("notebooks");
+        notebooks_usn.create_index(IndexModel::builder().keys(doc! { "user_id": 1, "usn": 1 }).build()).await?;
+
+        let tags_usn = db.collection::<bson::Document>("tags");
+        tags_usn.create_index(IndexModel::builder().keys(doc! { "user_id": 1, "usn": 1 }).build()).await?;
 
         info!("Database migrations completed.");
         Ok(())

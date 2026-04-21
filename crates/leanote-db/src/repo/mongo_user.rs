@@ -66,4 +66,20 @@ impl UserRepo for MongoUserRepo {
             .map_err(|e| AppError::Internal(e.to_string()))?;
         Ok(())
     }
+
+    async fn inc_usn(&self, user_id: &ObjectId) -> Result<i64, AppError> {
+        let mut options = mongodb::options::FindOneAndUpdateOptions::default();
+        options.return_document = Some(mongodb::options::ReturnDocument::After);
+        let result = self.col
+            .find_one_and_update(
+                doc! { "_id": user_id },
+                doc! { "$inc": { "last_usn": 1 } },
+            )
+            .with_options(options)
+            .await
+            .map_err(|e| AppError::Internal(e.to_string()))?;
+
+        let user = result.ok_or(AppError::NotFound("User not found".into()))?;
+        Ok(user.last_usn)
+    }
 }

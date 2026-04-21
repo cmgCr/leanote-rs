@@ -125,6 +125,7 @@ impl<N: NoteRepo, NC: NoteContentRepo, SN: ShareNoteRepo, U: UserRepo> ShareServ
             title: note.title,
             is_blog: note.is_blog,
             is_top: note.is_top,
+            usn: note.usn,
             tags: note.tags,
             content,
             created_at: note.created_at.to_rfc3339(),
