@@ -121,7 +121,7 @@ leanote-rs/
 ### P5 — 管理与运维 (进行中)
 
 - [x] 管理后台 API (用户列表/详情/封禁/激活/角色管理)
-- [ ] 数据迁移脚本 (从旧 leanote MongoDB 导入)
+- [x] 数据迁移脚本 (从旧 leanote MongoDB 导入)
 - [ ] 监控指标 (Prometheus metrics)
 - [ ] Docker 镜像 & docker-compose
 
@@ -149,6 +149,25 @@ cargo run -p leanote-api
 ```
 
 服务默认监听 `http://0.0.0.0:9000`，首次启动自动运行数据库迁移和索引创建。
+
+### 从旧 leanote 迁移数据
+
+```bash
+# 默认：从本地 leanote 库迁移到 leanote_rs 库
+cargo run -p leanote-migrate
+
+# 自定义源和目标
+cargo run -p leanote-migrate \
+  --source-url mongodb://127.0.0.1:27017 \
+  --source-db leanote \
+  --target-url mongodb://127.0.0.1:27017 \
+  --target-db leanote_rs
+
+# 跳过特定集合
+cargo run -p leanote-migrate --skip-users --skip-notes
+```
+
+迁移内容包括：用户(保留旧MD5密码自动升级)、笔记本、笔记+内容、标签、博客设置、评论、点赞、分享记录。
 
 ### 环境变量
 
