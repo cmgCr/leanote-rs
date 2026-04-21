@@ -1,0 +1,20 @@
+[package]
+name = "leanote-migrate"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "leanote-migrate"
+path = "src/main.rs"
+
+[dependencies]
+leanote-core = { path = "../leanote-core" }
+leanote-db = { path = "../leanote-db" }
+anyhow = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+mongodb = "3"
+bson = { version = "2", features = ["chrono-0_4"] }
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

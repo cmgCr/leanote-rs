@@ -5,6 +5,7 @@ members = [
     "crates/leanote-db",
     "crates/leanote-service",
     "crates/leanote-api",
+    "crates/leanote-migrate",
 ]
 
 [workspace.dependencies]
