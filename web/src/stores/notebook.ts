@@ -1,10 +1,16 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
-import { notebookApi, type NotebookRes } from '@/api/notebooks'
+import { ref, computed } from 'vue'
+import { notebookApi, buildNotebookTree, type NotebookRes } from '@/api/notebooks'
+
+export interface TreeNode extends NotebookRes {
+  children: TreeNode[]
+}
 
 export const useNotebookStore = defineStore('notebook', () => {
   const notebooks = ref<NotebookRes[]>([])
   const loading = ref(false)
+
+  const tree = computed(() => buildNotebookTree(notebooks.value))
 
   async function fetchNotebooks() {
     loading.value = true
@@ -34,33 +40,5 @@ export const useNotebookStore = defineStore('notebook', () => {
     notebooks.value = notebooks.value.filter((n) => n.id !== id)
   }
 
-  const tree = computed(() => buildTree(notebooks.value))
-
-  return { notebooks, loading, fetchNotebooks, createNotebook, updateNotebook, deleteNotebook, tree }
+  return { notebooks, loading, tree, fetchNotebooks, createNotebook, updateNotebook, deleteNotebook }
 })
-
-import { computed } from 'vue'
-
-interface TreeNode extends NotebookRes {
-  children: TreeNode[]
-}
-
-function buildTree(notebooks: NotebookRes[]): TreeNode[] {
-  const map = new Map<string, TreeNode>()
-  const roots: TreeNode[] = []
-
-  for (const nb of notebooks) {
-    if (nb.is_deleted) continue
-    map.set(nb.id, { ...nb, children: [] })
-  }
-
-  for (const node of map.values()) {
-    if (node.parent_id && map.has(node.parent_id)) {
-      map.get(node.parent_id)!.children.push(node)
-    } else {
-      roots.push(node)
-    }
-  }
-
-  return roots
-}

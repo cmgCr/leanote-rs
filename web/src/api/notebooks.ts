@@ -28,3 +28,30 @@ export const notebookApi = {
   update: (id: string, data: UpdateNotebookReq) => api.put<NotebookRes>(`/notebooks/${id}`, data),
   delete: (id: string) => api.delete(`/notebooks/${id}`),
 }
+
+// Build a tree from flat notebook list
+import { computed } from 'vue'
+
+interface TreeNode extends NotebookRes {
+  children: TreeNode[]
+}
+
+export function buildNotebookTree(notebooks: NotebookRes[]): TreeNode[] {
+  const map = new Map<string, TreeNode>()
+  const roots: TreeNode[] = []
+
+  for (const nb of notebooks) {
+    if (nb.is_deleted) continue
+    map.set(nb.id, { ...nb, children: [] })
+  }
+
+  for (const node of map.values()) {
+    if (node.parent_id && map.has(node.parent_id)) {
+      map.get(node.parent_id)!.children.push(node)
+    } else {
+      roots.push(node)
+    }
+  }
+
+  return roots
+}
