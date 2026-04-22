@@ -7,3 +7,9 @@ uploads/
 *.swp
 *.swo
 .DS_Store
+web/node_modules/
+web/dist/
+web/.vite/
+web/tsconfig.*.tsbuildinfo
+web/src/auto-imports.d.ts
+web/src/components.d.ts
