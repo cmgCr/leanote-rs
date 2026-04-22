@@ -32,6 +32,17 @@ const router = createRouter({
           name: 'my-blog',
           component: () => import('@/pages/BlogListPage.vue'),
         },
+        {
+          path: 'share',
+          name: 'share',
+          component: () => import('@/pages/SharePage.vue'),
+        },
+        {
+          path: 'admin',
+          name: 'admin',
+          component: () => import('@/pages/AdminPage.vue'),
+          meta: { admin: true },
+        },
       ],
     },
     {
@@ -54,6 +65,9 @@ router.beforeEach((to) => {
   }
   if (to.meta.guest && auth.isLoggedIn) {
     return { name: 'home' }
+  }
+  if (to.meta.admin && !auth.isAdmin) {
+    return { name: 'notes' }
   }
 })
 

@@ -7,6 +7,12 @@
           <router-link to="/blog">
             <el-button size="small" :icon="Reading" circle title="我的博客" />
           </router-link>
+          <router-link to="/share">
+            <el-button size="small" :icon="Share" circle title="分享" />
+          </router-link>
+          <router-link v-if="isAdmin" to="/admin">
+            <el-button size="small" :icon="Setting" circle title="管理" />
+          </router-link>
           <el-dropdown @command="handleCommand">
             <el-button :icon="Plus" circle size="small" />
           <template #dropdown>
@@ -16,6 +22,7 @@
             </el-dropdown-menu>
           </template>
         </el-dropdown>
+        </div>
       </div>
       <div class="notebook-tree">
         <el-tree
@@ -73,7 +80,7 @@
 import { onMounted, computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Folder, More, User, Reading } from '@element-plus/icons-vue'
+import { Plus, Folder, More, User, Reading, Share, Setting } from '@element-plus/icons-vue'
 import { useNotebookStore } from '@/stores/notebook'
 import { useNoteStore } from '@/stores/note'
 import { useAuthStore } from '@/stores/auth'
@@ -82,12 +89,11 @@ const router = useRouter()
 const auth = useAuthStore()
 const notebookStore = useNotebookStore()
 const noteStore = useNoteStore()
+const isAdmin = computed(() => auth.isAdmin)
 const ctx = reactive({ visible: false, x: 0, y: 0, data: null as any })
 const userEmail = computed(() => localStorage.getItem('user_email') || '')
 
-const currentNotebookId = computed(() => {
-  return noteStore.notes[0]?.notebook_id || ''
-})
+const currentNotebookId = computed(() => noteStore.currentNotebookId || notebookStore.notebooks[0]?.id || '')
 
 onMounted(() => {
   notebookStore.fetchNotebooks()
@@ -95,6 +101,7 @@ onMounted(() => {
 })
 
 function handleNotebookClick(data: any) {
+  noteStore.currentNotebookId = data.id
   noteStore.fetchNotes({ notebook_id: data.id })
 }
 

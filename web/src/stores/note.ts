@@ -5,10 +5,12 @@ import { noteApi, type NoteRes } from '@/api/notes'
 export const useNoteStore = defineStore('note', () => {
   const notes = ref<NoteRes[]>([])
   const currentNote = ref<NoteRes | null>(null)
+  const currentNotebookId = ref<string | null>(null)
   const loading = ref(false)
 
   async function fetchNotes(params?: { notebook_id?: string; page?: number; limit?: number }) {
     loading.value = true
+    currentNote.value = null
     try {
       const res = await noteApi.list(params)
       notes.value = res.data
@@ -26,6 +28,8 @@ export const useNoteStore = defineStore('note', () => {
   async function createNote(data: { notebook_id: string; title: string; content?: string; tags?: string[] }) {
     const res = await noteApi.create(data)
     notes.value.unshift(res.data)
+    currentNote.value = res.data
+    currentNotebookId.value = data.notebook_id
     return res.data
   }
 
@@ -43,5 +47,5 @@ export const useNoteStore = defineStore('note', () => {
     if (currentNote.value?.id === id) currentNote.value = null
   }
 
-  return { notes, currentNote, loading, fetchNotes, fetchNote, createNote, updateNote, deleteNote }
+  return { notes, currentNote, currentNotebookId, loading, fetchNotes, fetchNote, createNote, updateNote, deleteNote }
 })
