@@ -27,7 +27,22 @@ const router = createRouter({
           name: 'notes',
           component: () => import('@/pages/NotesPage.vue'),
         },
+        {
+          path: 'blog',
+          name: 'my-blog',
+          component: () => import('@/pages/BlogListPage.vue'),
+        },
       ],
+    },
+    {
+      path: '/blog/:userId',
+      name: 'blog',
+      component: () => import('@/pages/BlogListPage.vue'),
+    },
+    {
+      path: '/blog/post/:id',
+      name: 'blog-post',
+      component: () => import('@/pages/BlogPostPage.vue'),
     },
   ],
 })

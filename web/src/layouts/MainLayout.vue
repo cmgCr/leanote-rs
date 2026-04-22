@@ -2,9 +2,13 @@
   <div class="main-layout">
     <aside class="sidebar">
       <div class="sidebar-header">
-        <h1>Leanote</h1>
-        <el-dropdown @command="handleCommand">
-          <el-button :icon="Plus" circle size="small" />
+        <h1><router-link to="/" style="color: #333; text-decoration: none;">Leanote</router-link></h1>
+        <div style="display: flex; gap: 4px;">
+          <router-link to="/blog">
+            <el-button size="small" :icon="Reading" circle title="我的博客" />
+          </router-link>
+          <el-dropdown @command="handleCommand">
+            <el-button :icon="Plus" circle size="small" />
           <template #dropdown>
             <el-dropdown-menu>
               <el-dropdown-item command="notebook">新建笔记本</el-dropdown-item>
@@ -69,7 +73,7 @@
 import { onMounted, computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Folder, More, User } from '@element-plus/icons-vue'
+import { Plus, Folder, More, User, Reading } from '@element-plus/icons-vue'
 import { useNotebookStore } from '@/stores/notebook'
 import { useNoteStore } from '@/stores/note'
 import { useAuthStore } from '@/stores/auth'
